@@ -1,0 +1,97 @@
+// Landing Page Builder - Prisma Schema
+// Database: Prisma Postgres via Vercel
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Template model - stores extracted landing page templates
+model Template {
+  id            String   @id @default(uuid())
+  name          String
+  sourceUrl     String   @map("source_url")
+  schema        Json     // TemplateSchema structure
+  thumbnailUrl  String   @map("thumbnail_url")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  pages         Page[]
+
+  @@map("templates")
+}
+
+// Page model - stores user-created landing pages
+model Page {
+  id          String    @id @default(uuid())
+  templateId  String    @map("template_id")
+  slug        String    @unique
+  title       String
+  content     Json      // PageContent structure
+  styles      Json      // StyleConfig structure
+  status      PageStatus @default(DRAFT)
+  domainId    String?   @map("domain_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  publishedAt DateTime? @map("published_at")
+
+  // Relations
+  template    Template    @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  domain      Domain?     @relation(fields: [domainId], references: [id], onDelete: SetNull)
+  clickEvents ClickEvent[]
+
+  @@index([status])
+  @@index([slug])
+  @@map("pages")
+}
+
+// Domain model - stores custom domains
+model Domain {
+  id                String       @id @default(uuid())
+  domain            String       @unique
+  status            DomainStatus @default(PENDING)
+  verificationToken String?      @map("verification_token")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  verifiedAt        DateTime?    @map("verified_at")
+
+  // Relations
+  pages             Page[]
+
+  @@map("domains")
+}
+
+// ClickEvent model - stores click tracking data
+model ClickEvent {
+  id        String   @id @default(uuid())
+  pageId    String   @map("page_id")
+  clickedAt DateTime @default(now()) @map("clicked_at")
+  referrer  String?
+  userAgent String   @map("user_agent")
+
+  // Relations
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@index([clickedAt])
+  @@map("click_events")
+}
+
+// Enums
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+  ERROR
+}
