@@ -66,7 +66,7 @@ export async function generateAIText(
     model,
     system: systemPrompt,
     prompt,
-    maxTokens: 4096,
+    maxOutputTokens: 4096,
   });
 
   return {
