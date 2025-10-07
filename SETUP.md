@@ -32,16 +32,33 @@ Example:
 BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
 ```
 
-### 3. Anthropic Claude API
+### 3. AI Provider (Claude or Gemini)
 
-Go to [Anthropic Console](https://console.anthropic.com/) → API Keys:
+This app supports two AI providers for template extraction. You only need to set up **one** of them.
 
-- **ANTHROPIC_API_KEY**: Your Claude API key
+#### Option A: Anthropic Claude (Recommended)
 
-Example:
+1. Go to [Anthropic Console](https://console.anthropic.com/) → API Keys
+2. Create an API key
+3. Set in `.env.local`:
+
 ```
+AI_PROVIDER=claude
 ANTHROPIC_API_KEY="sk-ant-..."
 ```
+
+#### Option B: Google Gemini
+
+1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. Create an API key
+3. Set in `.env.local`:
+
+```
+AI_PROVIDER=gemini
+GOOGLE_GEMINI_API_KEY="..."
+```
+
+**Note:** You can switch between providers at any time by changing the `AI_PROVIDER` value.
 
 ### 4. App URL (optional for now)
 
