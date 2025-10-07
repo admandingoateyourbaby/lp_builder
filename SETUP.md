@@ -10,15 +10,17 @@ cp .env.local.example .env.local
 
 ### 1. Prisma Postgres (from Vercel Dashboard)
 
-Go to your Prisma Postgres database in Vercel Dashboard and copy:
+Go to your Prisma Postgres database in Vercel Dashboard → **`.env.local`** tab and copy all three variables:
 
-- **DATABASE_URL**: Connection string for Prisma Client (with connection pooling)
-- **DIRECT_URL**: Direct connection string for migrations
+- **PRISMA_DATABASE_URL**: Connection with Prisma Accelerate (pooling, caching)
+- **POSTGRES_URL**: Direct connection for migrations
+- **DATABASE_URL**: Direct connection (same as POSTGRES_URL)
 
 Example:
 ```
-DATABASE_URL="prisma+postgres://accelerate.prisma-data.net/?api_key=..."
-DIRECT_URL="postgresql://user:password@host:5432/database?sslmode=require"
+PRISMA_DATABASE_URL="prisma+postgres://accelerate.prisma-data.net/?api_key=..."
+POSTGRES_URL="postgresql://user:password@host:5432/database?sslmode=require"
+DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
 ```
 
 ### 2. Vercel Blob Storage
