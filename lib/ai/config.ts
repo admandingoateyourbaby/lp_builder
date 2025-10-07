@@ -4,29 +4,19 @@ export type AIProvider = 'claude' | 'gemini';
 
 export const AI_MODELS = {
   claude: {
-    name: 'Claude 3.5 Sonnet',
-    model: 'claude-3-5-sonnet-20241022',
+    name: 'Claude Sonnet 4.5',
+    model: 'claude-sonnet-4-5',
     provider: 'anthropic' as const,
+    description: 'Best coding model, strong reasoning and autonomous task handling',
   },
   gemini: {
-    name: 'Gemini 2.0 Flash',
-    model: 'gemini-2.0-flash-exp',
+    name: 'Gemini 2.5 Flash',
+    model: 'gemini-2.5-flash-latest',
     provider: 'google' as const,
+    description: 'Fast, efficient model with strong multimodal capabilities',
   },
 } as const;
 
-export function getAIProvider(): AIProvider {
-  const provider = process.env.AI_PROVIDER as AIProvider | undefined;
-
-  if (provider && (provider === 'claude' || provider === 'gemini')) {
-    return provider;
-  }
-
-  // Default to claude
-  return 'claude';
-}
-
-export function getAIConfig() {
-  const provider = getAIProvider();
+export function getAIConfig(provider: AIProvider) {
   return AI_MODELS[provider];
 }

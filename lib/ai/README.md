@@ -1,56 +1,58 @@
 # AI Client
 
-Unified AI client interface supporting multiple providers (Claude and Gemini).
+Unified AI client powered by Vercel AI SDK, supporting Claude and Gemini.
 
 ## Usage
 
 ```typescript
-import { getAIClientInstance } from '@/lib/ai';
+import { generateAIText } from '@/lib/ai';
 
-// Get the configured AI client
-const ai = getAIClientInstance();
-
-// Generate text
-const response = await ai.generateText(
+// Generate text using the configured AI provider
+const response = await generateAIText(
   'Analyze this landing page and extract its structure...',
   'You are an expert at analyzing web page layouts.' // optional system prompt
 );
 
 console.log(response.content); // AI-generated text
-console.log(response.provider); // 'anthropic' or 'google'
+console.log(response.provider); // 'claude' or 'gemini'
 console.log(response.model); // Model used
 ```
 
 ## Switching Providers
 
-Change the `AI_PROVIDER` environment variable in `.env.local`:
+The AI provider is stored in the database and can be changed via:
 
+### 1. Admin UI (Recommended)
+Use the settings toggle in the admin interface (coming soon).
+
+### 2. API
 ```bash
-# Use Claude
-AI_PROVIDER=claude
-ANTHROPIC_API_KEY=sk-ant-...
+curl -X PATCH http://localhost:3000/api/settings \
+  -H "Content-Type: application/json" \
+  -d '{"aiProvider": "GEMINI"}'
+```
 
-# Use Gemini
-AI_PROVIDER=gemini
-GOOGLE_GEMINI_API_KEY=...
+### 3. Programmatically
+```typescript
+import { updateAIProvider } from '@/lib/db/settings';
+
+await updateAIProvider('CLAUDE'); // or 'GEMINI'
+```
+
+### 4. Environment Variable (Fallback)
+If settings don't exist in the database yet:
+```bash
+AI_PROVIDER=claude  # or gemini
 ```
 
 ## Supported Models
 
-- **Claude**: Claude 3.5 Sonnet (`claude-3-5-sonnet-20241022`)
-- **Gemini**: Gemini 2.0 Flash Exp (`gemini-2.0-flash-exp`)
+- **Claude Sonnet 4.5** (`claude-sonnet-4-5`) - Best coding model, strong reasoning
+- **Gemini 2.5 Flash** (`gemini-2.5-flash-latest`) - Fast, efficient, multimodal
 
-## API
+## API Reference
 
-### `getAIClientInstance()`
-
-Returns a singleton instance of the configured AI client.
-
-### `getAIClient()`
-
-Creates a new instance of the configured AI client.
-
-### `AIClient.generateText(prompt: string, systemPrompt?: string): Promise<AIResponse>`
+### `generateAIText(prompt: string, systemPrompt?: string): Promise<AIResponse>`
 
 Generate text using the configured AI provider.
 
@@ -61,11 +63,22 @@ Generate text using the configured AI provider.
 **Returns:**
 ```typescript
 interface AIResponse {
-  content: string;      // Generated text
-  provider: 'anthropic' | 'google';  // Provider used
-  model: string;        // Model identifier
+  content: string;   // Generated text
+  provider: AIProvider; // 'claude' | 'gemini'
+  model: string;     // Model identifier
 }
 ```
+
+### `getAIProvider(): Promise<AIProvider>`
+
+Get the currently configured AI provider from database settings.
+
+## Technology
+
+Built with:
+- [Vercel AI SDK](https://sdk.vercel.ai) - Unified AI interface
+- [@ai-sdk/anthropic](https://www.npmjs.com/package/@ai-sdk/anthropic) - Claude provider
+- [@ai-sdk/google](https://www.npmjs.com/package/@ai-sdk/google) - Gemini provider
 
 ## Configuration
 

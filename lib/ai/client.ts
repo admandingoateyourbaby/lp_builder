@@ -1,109 +1,77 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { getAIProvider, AI_MODELS } from './config';
+import { generateText } from 'ai';
+import { anthropic } from '@ai-sdk/anthropic';
+import { google } from '@ai-sdk/google';
+import { AI_MODELS, type AIProvider } from './config';
+import prisma from '@/lib/db/prisma';
 
-// Unified AI response type
+// AI response type
 export interface AIResponse {
   content: string;
-  provider: 'anthropic' | 'google';
+  provider: AIProvider;
   model: string;
 }
 
-// Unified AI client interface
-export interface AIClient {
-  generateText(prompt: string, systemPrompt?: string): Promise<AIResponse>;
-}
-
-// Claude client implementation
-class ClaudeClient implements AIClient {
-  private client: Anthropic;
-
-  constructor() {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      throw new Error('ANTHROPIC_API_KEY is not set');
-    }
-    this.client = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY,
-    });
-  }
-
-  async generateText(prompt: string, systemPrompt?: string): Promise<AIResponse> {
-    const response = await this.client.messages.create({
-      model: AI_MODELS.claude.model,
-      max_tokens: 4096,
-      system: systemPrompt,
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
+// Get current AI provider from database settings
+export async function getAIProvider(): Promise<AIProvider> {
+  try {
+    // Try to get settings from database
+    const settings = await prisma.settings.findUnique({
+      where: { id: 'default' },
     });
 
-    const content = response.content[0];
-    if (content.type !== 'text') {
-      throw new Error('Unexpected response type from Claude');
+    if (settings?.aiProvider) {
+      return settings.aiProvider.toLowerCase() as AIProvider;
     }
-
-    return {
-      content: content.text,
-      provider: 'anthropic',
-      model: AI_MODELS.claude.model,
-    };
+  } catch (error) {
+    console.warn('Could not fetch AI provider from database:', error);
   }
+
+  // Fallback to env variable or default
+  const envProvider = process.env.AI_PROVIDER as AIProvider | undefined;
+  return envProvider === 'gemini' ? 'gemini' : 'claude';
 }
 
-// Gemini client implementation
-class GeminiClient implements AIClient {
-  private client: GoogleGenerativeAI;
-  private model: ReturnType<GoogleGenerativeAI['getGenerativeModel']>;
-
-  constructor() {
-    if (!process.env.GOOGLE_GEMINI_API_KEY) {
-      throw new Error('GOOGLE_GEMINI_API_KEY is not set');
-    }
-    this.client = new GoogleGenerativeAI(process.env.GOOGLE_GEMINI_API_KEY);
-    this.model = this.client.getGenerativeModel({
-      model: AI_MODELS.gemini.model,
-    });
-  }
-
-  async generateText(prompt: string, systemPrompt?: string): Promise<AIResponse> {
-    // Combine system prompt and user prompt for Gemini
-    const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
-
-    const result = await this.model.generateContent(fullPrompt);
-    const response = result.response;
-    const content = response.text();
-
-    return {
-      content,
-      provider: 'google',
-      model: AI_MODELS.gemini.model,
-    };
-  }
-}
-
-// Factory function to get the appropriate AI client
-export function getAIClient(): AIClient {
-  const provider = getAIProvider();
+// Get the appropriate model based on provider
+function getModel(provider: AIProvider) {
+  const config = AI_MODELS[provider];
 
   switch (provider) {
     case 'claude':
-      return new ClaudeClient();
+      if (!process.env.ANTHROPIC_API_KEY) {
+        throw new Error('ANTHROPIC_API_KEY is not set');
+      }
+      return anthropic(config.model);
+
     case 'gemini':
-      return new GeminiClient();
+      if (!process.env.GOOGLE_GEMINI_API_KEY) {
+        throw new Error('GOOGLE_GEMINI_API_KEY is not set');
+      }
+      return google(config.model);
+
     default:
       throw new Error(`Unknown AI provider: ${provider}`);
   }
 }
 
-// Singleton instance
-let aiClientInstance: AIClient | null = null;
+// Generate text using the configured AI provider
+export async function generateAIText(
+  prompt: string,
+  systemPrompt?: string
+): Promise<AIResponse> {
+  const provider = await getAIProvider();
+  const config = AI_MODELS[provider];
+  const model = getModel(provider);
 
-export function getAIClientInstance(): AIClient {
-  if (!aiClientInstance) {
-    aiClientInstance = getAIClient();
-  }
-  return aiClientInstance;
+  const { text } = await generateText({
+    model,
+    system: systemPrompt,
+    prompt,
+    maxTokens: 4096,
+  });
+
+  return {
+    content: text,
+    provider,
+    model: config.model,
+  };
 }

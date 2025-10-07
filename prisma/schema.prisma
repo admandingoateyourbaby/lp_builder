@@ -83,6 +83,15 @@ model ClickEvent {
   @@map("click_events")
 }
 
+// Settings model - stores application settings (singleton)
+model Settings {
+  id         String   @id @default("default") // Singleton: always use "default"
+  aiProvider AIProvider @default(CLAUDE) @map("ai_provider")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
 // Enums
 enum PageStatus {
   DRAFT
@@ -94,4 +103,9 @@ enum DomainStatus {
   PENDING
   VERIFIED
   ERROR
+}
+
+enum AIProvider {
+  CLAUDE
+  GEMINI
 }
