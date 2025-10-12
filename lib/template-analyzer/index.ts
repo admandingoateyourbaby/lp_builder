@@ -1,15 +1,17 @@
 import { generateAIText } from '@/lib/ai';
 import { TemplateSchema } from '@/types';
+import { LayoutData } from '@/lib/scraper';
 
 const SYSTEM_PROMPT = `You are an expert web designer and developer specializing in analyzing landing page layouts.
 
-Your task is to analyze HTML and CSS from landing pages and extract their structural patterns to create reusable templates.
+Your task is to analyze HTML, CSS, and computed layout data from landing pages to extract their structural patterns and create reusable, responsive templates.
 
 Focus on:
 1. Identifying major sections (hero, features, testimonials, CTA, footer, etc.)
 2. Finding content slots (headlines, body text, images, videos, CTAs)
-3. Understanding layout patterns (single column, two column, grid, etc.)
-4. Extracting color schemes and typography
+3. Understanding layout patterns (flex, grid, single/multi-column)
+4. Capturing spacing, alignment, and visual hierarchy
+5. Extracting color schemes, typography, and design tokens
 
 Return ONLY valid JSON matching this exact TypeScript interface:
 
@@ -24,6 +26,23 @@ interface Section {
   label: string; // Human-readable name
   slots: ContentSlot[];
   layout: 'single' | 'two-column' | 'three-column' | 'grid';
+  // Enhanced layout metadata (optional)
+  layoutMeta?: {
+    display?: string; // 'flex' | 'grid' | 'block'
+    flexDirection?: string; // 'row' | 'column'
+    gridTemplateColumns?: string; // e.g., 'repeat(3, 1fr)'
+    justifyContent?: string;
+    alignItems?: string;
+  };
+  spacing?: {
+    padding?: string; // e.g., '4rem 2rem'
+    margin?: string;
+    gap?: string; // gap between items
+  };
+  background?: {
+    color?: string; // hex or rgb
+    image?: string; // gradient or image url
+  };
 }
 
 interface ContentSlot {
@@ -47,14 +66,25 @@ interface StyleConfig {
     heading: string; // font family name
     body: string; // font family name
   };
+  spacing?: {
+    containerMaxWidth?: string; // e.g., '1200px' or '80rem'
+    sectionPadding?: string; // e.g., '4rem 2rem'
+  };
+  typography?: {
+    headingSize?: string; // e.g., '3rem'
+    bodySize?: string; // e.g., '1rem'
+    lineHeight?: string; // e.g., '1.6'
+  };
 }
 
 Guidelines:
-- Create 2-5 sections maximum (keep it simple)
+- Create 2-5 sections maximum (keep it simple but capture the essence)
 - Each section should have 2-8 content slots
-- Use descriptive labels that make sense for a form
-- Identify the most important content areas only
-- Extract dominant colors from the page
+- Use the layoutData to inform accurate layout extraction
+- Capture display type (flex/grid) when sections use these layouts
+- Include spacing values when they're significant to the design
+- Extract dominant colors and use hex format
+- Identify font families used for headings and body text
 - Return ONLY the JSON, no explanation or markdown`;
 
 const USER_PROMPT_TEMPLATE = `Analyze this landing page and create a template schema.
@@ -68,6 +98,12 @@ HTML (truncated to first 10000 chars):
 CSS (truncated to first 5000 chars):
 {{CSS}}
 
+COMPUTED LAYOUT DATA:
+{{LAYOUT_DATA}}
+
+The layout data above shows computed styles and structural information for major sections.
+Use this data to accurately capture the layout patterns, spacing, and visual design.
+
 Generate a template schema that captures the essence of this landing page's structure.`;
 
 /**
@@ -77,19 +113,24 @@ export async function analyzeLandingPage(
   html: string,
   css: string,
   url: string,
-  title: string
+  title: string,
+  layoutData: LayoutData
 ): Promise<TemplateSchema> {
   try {
     // Truncate HTML and CSS to avoid token limits
     const truncatedHtml = html.substring(0, 10000);
     const truncatedCss = css.substring(0, 5000);
 
+    // Format layout data for AI
+    const layoutDataString = JSON.stringify(layoutData, null, 2);
+
     // Build prompt
     const userPrompt = USER_PROMPT_TEMPLATE
       .replace('{{URL}}', url)
       .replace('{{TITLE}}', title)
       .replace('{{HTML}}', truncatedHtml)
-      .replace('{{CSS}}', truncatedCss);
+      .replace('{{CSS}}', truncatedCss)
+      .replace('{{LAYOUT_DATA}}', layoutDataString);
 
     // Call AI
     const response = await generateAIText(userPrompt, SYSTEM_PROMPT);

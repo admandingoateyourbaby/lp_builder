@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AdminNav } from '@/components/admin-nav';
 
 export default function NewTemplatePage() {
   const router = useRouter();
@@ -53,13 +54,15 @@ export default function NewTemplatePage() {
   };
 
   return (
-    <div className="container mx-auto py-10 max-w-2xl">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold">Create New Template</h1>
-        <p className="text-muted-foreground mt-2">
-          Enter the URL of a landing page to analyze and create a reusable template
-        </p>
-      </div>
+    <>
+      <AdminNav />
+      <div className="container mx-auto py-10 max-w-2xl">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold">Create New Template</h1>
+          <p className="text-muted-foreground mt-2">
+            Enter the URL of a landing page to analyze and create a reusable template
+          </p>
+        </div>
 
       <Card>
         <CardHeader>
@@ -139,6 +142,7 @@ export default function NewTemplatePage() {
           <li>You can use this template to create similar landing pages quickly</li>
         </ol>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

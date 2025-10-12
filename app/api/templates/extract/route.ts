@@ -49,7 +49,8 @@ export async function POST(request: NextRequest) {
         scrapedPage.html,
         scrapedPage.css,
         scrapedPage.url,
-        scrapedPage.title
+        scrapedPage.title,
+        scrapedPage.layoutData
       );
     } catch (error) {
       console.error('AI analysis failed:', error);

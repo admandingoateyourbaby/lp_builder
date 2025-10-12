@@ -21,6 +21,23 @@ export interface Section {
   label: string; // Display name
   slots: ContentSlot[];
   layout: 'single' | 'two-column' | 'three-column' | 'grid';
+  // Enhanced layout metadata
+  layoutMeta?: {
+    display?: string;
+    flexDirection?: string;
+    gridTemplateColumns?: string;
+    justifyContent?: string;
+    alignItems?: string;
+  };
+  spacing?: {
+    padding?: string;
+    margin?: string;
+    gap?: string;
+  };
+  background?: {
+    color?: string;
+    image?: string;
+  };
 }
 
 export interface ContentSlot {
@@ -44,6 +61,25 @@ export interface StyleConfig {
     heading: string;
     body: string;
   };
+  spacing?: {
+    containerMaxWidth?: string;
+    sectionPadding?: string;
+  };
+  typography?: {
+    headingSize?: string;
+    bodySize?: string;
+    lineHeight?: string;
+  };
+  buttons?: {
+    backgroundColor?: string;
+    textColor?: string;
+    borderRadius?: string;
+    fontSize?: string;
+    fontWeight?: string;
+    paddingX?: string;
+    paddingY?: string;
+    hoverEffect?: 'darken' | 'lighten' | 'shadow' | 'scale';
+  };
 }
 
 export interface Page {
@@ -60,9 +96,15 @@ export interface Page {
   published_at?: Date;
 }
 
+export interface SectionLayoutSettings {
+  mobile?: '1' | '2' | '3';
+  tablet?: '1' | '2' | '3';
+  desktop?: '1' | '2' | '3';
+}
+
 export interface PageContent {
   [sectionId: string]: {
-    [slotId: string]: string | null; // Content for each slot
+    [slotId: string]: string | null | SectionLayoutSettings; // Content for each slot, with optional _layout settings
   };
 }
 

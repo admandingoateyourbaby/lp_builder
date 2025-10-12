@@ -12,6 +12,8 @@ datasource db {
   directUrl = env("POSTGRES_URL")
 }
 
+// Run seed script with: npm run db:seed
+
 // Template model - stores extracted landing page templates
 model Template {
   id            String   @id @default(uuid())
@@ -90,6 +92,19 @@ model Settings {
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   @@map("settings")
+}
+
+// UploadedImage model - stores metadata for all uploaded images
+model UploadedImage {
+  id        String   @id @default(uuid())
+  url       String   @unique
+  filename  String
+  size      Int
+  mimeType  String   @map("mime_type")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@map("uploaded_images")
 }
 
 // Enums
